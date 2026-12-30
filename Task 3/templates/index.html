@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova — Interactive AI Chatbot</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --bot-bubble: #f1f5f9;
+      --user-bubble: linear-gradient(135deg, #2563eb, #4f46e5);
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #e0e7ff 0%, var(--bg) 50%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 840px;
+      height: 90vh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.1);
+    }
+
+    header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-bot {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .model-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover, select:hover { background: var(--surface); }
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #fcfdff;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      animation: fadeSlide 0.18s ease-out;
+    }
+
+    .msg-row.user { flex-direction: row-reverse; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mini-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .mini-avatar.bot { background: #e0e7ff; color: #3730a3; }
+    .mini-avatar.user { background: #dbeafe; color: #1e40af; }
+
+    .msg-col {
+      max-width: 76%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .msg-row.user .msg-col { align-items: flex-end; }
+
+    .msg {
+      padding: 11px 15px;
+      border-radius: 16px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+
+    .msg.bot {
+      background: var(--bot-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.user {
+      background: var(--user-bubble);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.error {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .meta-line {
+      font-size: 0.71rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 16px;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      background: #94a3b8;
+      border-radius: 50%;
+      animation: bounce 1.1s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.16s; }
+    .typing span:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .suggestions {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus, input[type="password"]:focus { border-color: var(--accent); }
+
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Settings modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .modal p.desc { margin: 0 0 16px; font-size: 0.84rem; color: var(--muted); }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field input, .field select { width: 100%; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="avatar-bot">N</div>
+        <div>
+          <h1>Nova <span class="status-dot" title="Online"></span></h1>
+          <div class="brand-sub">
+            <span class="model-pill" id="activeModelPill">Smart Offline NLP</span>
+            <span id="sessionStats">Turn 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <select id="personaSelect" title="Conversation Persona">
+          <option value="friendly">Friendly</option>
+          <option value="witty">Witty</option>
+          <option value="empathetic">Empathetic</option>
+          <option value="mentor">Mentor</option>
+        </select>
+        <button class="icon-btn" id="voiceOutBtn" type="button" title="Toggle Voice Replies">🔊 Voice Off</button>
+        <button class="icon-btn" id="settingsBtn" type="button" title="Configure AI Model">⚙ AI Model</button>
+        <button class="icon-btn" id="exportBtn" type="button" title="Export Chat">⬇ Export</button>
+        <button class="icon-btn" id="resetBtn" type="button">New Chat</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="suggestions" id="suggestions"></div>
+
+    <form id="chatForm">
+      <button class="icon-btn" id="micBtn" type="button" title="Speak message">🎤</button>
+      <input id="messageInput" type="text" placeholder="Talk to Nova about anything..." autocomplete="off" />
+      <button class="send-btn" id="sendBtn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <h2 id="settingsTitle">AI Brain Settings</h2>
+      <p class="desc">
+        Choose how Nova generates responses. Smart Offline NLP works with zero setup, or connect
+        Google Gemini / local Ollama for full LLM conversation.
+      </p>
+
+      <div class="field">
+        <label for="providerSelect">AI Provider</label>
+        <select id="providerSelect">
+          <option value="auto">Auto (Gemini if API key set, else Smart Offline NLP)</option>
+          <option value="gemini">Google Gemini API</option>
+          <option value="ollama">Local Ollama</option>
+          <option value="offline">Smart Offline NLP (No API key)</option>
+        </select>
+      </div>
+
+      <div class="field" id="geminiFields">
+        <label for="geminiModelSelect">Gemini Model</label>
+        <select id="geminiModelSelect">
+          <option value="gemini-helium">gemini-helium (Fast conversational default)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Frontier intelligence)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-fast)</option>
+        </select>
+        <label for="geminiKeyInput" style="margin-top: 10px;">Gemini API Key</label>
+        <input id="geminiKeyInput" type="password" placeholder="Paste GEMINI_API_KEY (kept in server session)" />
+        <div class="hint" id="geminiKeyStatus"></div>
+      </div>
+
+      <div class="field" id="ollamaFields" style="display: none;">
+        <label for="ollamaUrlInput">Ollama Base URL</label>
+        <input id="ollamaUrlInput" type="text" value="http://127.0.0.1:11434" />
+        <label for="ollamaModelInput" style="margin-top: 10px;">Ollama Model</label>
+        <input id="ollamaModelInput" type="text" value="llama3.2" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="icon-btn" id="closeModalBtn" type="button">Cancel</button>
+        <button class="send-btn" id="saveSettingsBtn" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const suggestionsEl = document.getElementById("suggestions");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const personaSelect = document.getElementById("personaSelect");
+    const activeModelPill = document.getElementById("activeModelPill");
+    const sessionStats = document.getElementById("sessionStats");
+    const voiceOutBtn = document.getElementById("voiceOutBtn");
+    const micBtn = document.getElementById("micBtn");
+
+    const settingsModal = document.getElementById("settingsModal");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const providerSelect = document.getElementById("providerSelect");
+    const geminiFields = document.getElementById("geminiFields");
+    const ollamaFields = document.getElementById("ollamaFields");
+    const geminiModelSelect = document.getElementById("geminiModelSelect");
+    const geminiKeyInput = document.getElementById("geminiKeyInput");
+    const geminiKeyStatus = document.getElementById("geminiKeyStatus");
+    const ollamaUrlInput = document.getElementById("ollamaUrlInput");
+    const ollamaModelInput = document.getElementById("ollamaModelInput");
+
+    function createSessionId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return `sess-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    let sessionId = createSessionId();
+    let voiceOutEnabled = false;
+    let transcript = [];
+
+    function formatTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function speak(text) {
+      if (!voiceOutEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderSuggestions(items) {
+      suggestionsEl.innerHTML = "";
+      (items || []).forEach((label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = label;
+        btn.addEventListener("click", () => sendMessage(label));
+        suggestionsEl.appendChild(btn);
+      });
+    }
+
+    function appendMessage(text, sender, metaText, isError = false) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${sender}`;
+
+      const avatar = document.createElement("div");
+      avatar.className = `mini-avatar ${sender}`;
+      avatar.textContent = sender === "bot" ? "N" : "You";
+
+      const col = document.createElement("div");
+      col.className = "msg-col";
+
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${sender}${isError ? " error" : ""}`;
+      bubble.textContent = text;
+
+      const meta = document.createElement("div");
+      meta.className = "meta-line";
+      meta.textContent = metaText ? `${formatTime()} · ${metaText}` : formatTime();
+
+      col.appendChild(bubble);
+      col.appendChild(meta);
+      row.appendChild(avatar);
+      row.appendChild(col);
+
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      transcript.push({ sender, text, time: formatTime(), meta: metaText || "" });
+    }
+
+    function showTyping() {
+      const row = document.createElement("div");
+      row.className = "msg-row bot";
+      row.id = "typingRow";
+
+      const avatar = document.createElement("div");
+      avatar.className = "mini-avatar bot";
+      avatar.textContent = "N";
+
+      const col = document.createElement("div");
+      col.className = "msg-col";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg bot typing";
+      bubble.innerHTML = "<span></span><span></span><span></span>";
+
+      col.appendChild(bubble);
+      row.appendChild(avatar);
+      row.appendChild(col);
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById("typingRow");
+      if (el) el.remove();
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await fetch(`/api/config?session_id=${encodeURIComponent(sessionId)}`);
+        if (!res.ok) return;
+        const cfg = await res.json();
+        activeModelPill.textContent = cfg.active_model;
+        personaSelect.value = cfg.persona;
+        providerSelect.value = cfg.provider;
+        geminiModelSelect.value = cfg.gemini_model;
+        ollamaUrlInput.value = cfg.ollama_url;
+        ollamaModelInput.value = cfg.ollama_model;
+        geminiKeyStatus.textContent = cfg.has_gemini_key
+          ? "A Gemini API key is configured for this session."
+          : "No API key set yet—using Smart Offline NLP until you add one.";
+        toggleProviderFields();
+      } catch (_) {
+        // Ignore startup config fetch errors.
+      }
+    }
+
+    function toggleProviderFields() {
+      const p = providerSelect.value;
+      geminiFields.style.display = p === "gemini" || p === "auto" ? "block" : "none";
+      ollamaFields.style.display = p === "ollama" ? "block" : "none";
+    }
+
+    async function sendMessage(text) {
+      appendMessage(text || "(empty)", "user");
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, message: text }),
+        });
+        const data = await res.json();
+        // Brief natural pacing for local instant replies so conversation feels human.
+        await new Promise((r) => setTimeout(r, 220));
+        hideTyping();
+
+        if (!res.ok) {
+          appendMessage(data.error || "Something went wrong.", "bot", "error", true);
+          return;
+        }
+
+        activeModelPill.textContent = data.active_model;
+        const namePart = data.user_name ? ` · ${data.user_name}` : "";
+        sessionStats.textContent = `Turn ${data.turn_count}${namePart}`;
+
+        appendMessage(data.reply, "bot", `${data.source} · ${data.intent}`);
+        renderSuggestions(data.suggestions);
+        speak(data.reply);
+      } catch (_) {
+        hideTyping();
+        appendMessage("Unable to reach the Nova server.", "bot", "network error", true);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function initChat() {
+      messagesEl.innerHTML = "";
+      transcript = [];
+      sessionStats.textContent = "Turn 0";
+      appendMessage(
+        "Hey! I'm Nova. Tell me about your day, ask me anything, or pick a topic below—I'll always reply.",
+        "bot",
+        "welcome"
+      );
+      renderSuggestions([
+        "Hey! How's your day?",
+        "My name is Alex",
+        "I'm learning Python",
+        "Ask me a question",
+        "Tell me a fun fact",
+        "Calculate 24 * 3",
+      ]);
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = messageInput.value;
+      messageInput.value = "";
+      await sendMessage(text);
+      messageInput.focus();
+    });
+
+    personaSelect.addEventListener("change", async () => {
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, persona: personaSelect.value }),
+      });
+      if (res.ok) {
+        appendMessage(`Switched tone to ${personaSelect.options[personaSelect.selectedIndex].text}!`, "bot", "persona");
+      }
+    });
+
+    voiceOutBtn.addEventListener("click", () => {
+      voiceOutEnabled = !voiceOutEnabled;
+      voiceOutBtn.classList.toggle("active", voiceOutEnabled);
+      voiceOutBtn.textContent = voiceOutEnabled ? "🔊 Voice On" : "🔊 Voice Off";
+      if (!voiceOutEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      micBtn.addEventListener("click", () => {
+        micBtn.classList.add("active");
+        recognition.start();
+      });
+      recognition.onresult = (event) => {
+        const spoken = event.results[0][0].transcript;
+        micBtn.classList.remove("active");
+        sendMessage(spoken);
+      };
+      recognition.onerror = () => micBtn.classList.remove("active");
+      recognition.onend = () => micBtn.classList.remove("active");
+    } else {
+      micBtn.style.display = "none";
+    }
+
+    settingsBtn.addEventListener("click", () => settingsModal.classList.add("open"));
+    closeModalBtn.addEventListener("click", () => settingsModal.classList.remove("open"));
+    providerSelect.addEventListener("change", toggleProviderFields);
+
+    saveSettingsBtn.addEventListener("click", async () => {
+      const body = {
+        session_id: sessionId,
+        provider: providerSelect.value,
+        gemini_model: geminiModelSelect.value,
+        ollama_url: ollamaUrlInput.value,
+        ollama_model: ollamaModelInput.value,
+      };
+      if (geminiKeyInput.value.trim()) {
+        body.gemini_api_key = geminiKeyInput.value.trim();
+      }
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const cfg = await res.json();
+        activeModelPill.textContent = cfg.active_model;
+        geminiKeyInput.value = "";
+        geminiKeyStatus.textContent = cfg.has_gemini_key
+          ? "A Gemini API key is configured for this session."
+          : "No API key set yet—using Smart Offline NLP until you add one.";
+        settingsModal.classList.remove("open");
+        appendMessage(`Now using ${cfg.active_model}. Let's keep chatting!`, "bot", "system");
+      }
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const lines = transcript.map((m) => `[${m.time}] ${m.sender.toUpperCase()}: ${m.text}`);
+      const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "nova-chat-transcript.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    resetBtn.addEventListener("click", async () => {
+      try {
+        await fetch("/api/reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId }),
+        });
+      } catch (_) {
+        // Ignore network errors on reset.
+      }
+      initChat();
+    });
+
+    initChat();
+    loadConfig();
+  </script>
+</body>
+</html>
