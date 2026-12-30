@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe AI — Minimax &amp; Alpha-Beta Pruning</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Game Theory &amp; Adversarial Search</p>
+        <h1>Tic-Tac-Toe AI</h1>
+      </div>
+      <div class="scoreboard" aria-label="Scoreboard">
+        <div class="score-card">
+          <span class="score-label">You</span>
+          <strong id="score-human">0</strong>
+        </div>
+        <div class="score-card">
+          <span class="score-label">Draws</span>
+          <strong id="score-draws">0</strong>
+        </div>
+        <div class="score-card">
+          <span class="score-label">AI</span>
+          <strong id="score-ai">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="board-panel">
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+          Your turn (X)
+        </div>
+
+        <div id="board" class="board" role="grid" aria-label="Tic-Tac-Toe Board">
+          <!-- 9 cells populated by app.js -->
+        </div>
+
+        <div class="board-actions">
+          <button id="new-game-btn" class="btn btn-primary" type="button">New Game</button>
+          <button id="compare-btn" class="btn btn-secondary" type="button">
+            Compare Minimax vs. Alpha-Beta
+          </button>
+        </div>
+      </div>
+
+      <aside class="inspector-panel">
+        <div class="card">
+          <h2>Agent Settings</h2>
+          <div class="controls-grid">
+            <label class="field">
+              <span>Your Mark</span>
+              <select id="human-mark">
+                <option value="X" selected>X</option>
+                <option value="O">O</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>First Turn</span>
+              <select id="first-turn">
+                <option value="human" selected>Human</option>
+                <option value="ai">AI</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Algorithm</span>
+              <select id="algorithm">
+                <option value="alphabeta" selected>Alpha-Beta Pruning</option>
+                <option value="minimax">Standard Minimax</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Difficulty</span>
+              <select id="difficulty">
+                <option value="unbeatable" selected>Unbeatable</option>
+                <option value="medium">Medium</option>
+                <option value="easy">Easy</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="toggle">
+            <input id="show-scores" type="checkbox" checked />
+            <span>Overlay candidate move scores on board</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>Last AI Search Telemetry</h2>
+          <dl class="stats-grid">
+            <div>
+              <dt>Algorithm</dt>
+              <dd id="stat-algo">—</dd>
+            </div>
+            <div>
+              <dt>Nodes Evaluated</dt>
+              <dd id="stat-nodes">—</dd>
+            </div>
+            <div>
+              <dt>Branches Pruned</dt>
+              <dd id="stat-pruned">—</dd>
+            </div>
+            <div>
+              <dt>Max Depth</dt>
+              <dd id="stat-depth">—</dd>
+            </div>
+            <div>
+              <dt>Best Score</dt>
+              <dd id="stat-score">—</dd>
+            </div>
+            <div>
+              <dt>Search Time</dt>
+              <dd id="stat-time">—</dd>
+            </div>
+          </dl>
+          <p class="hint">
+            Utility: <code>+10 - depth</code> for AI win, <code>depth - 10</code> for loss, <code>0</code> for draw.
+          </p>
+        </div>
+
+        <div id="compare-card" class="card hidden">
+          <h2>Minimax vs. Alpha-Beta Comparison</h2>
+          <p id="compare-summary" class="compare-summary"></p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
