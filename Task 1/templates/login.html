@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Admin Login - Smart AI Attendance{% endblock %}
+{% block content %}
+<div class="login-wrapper">
+  <div class="card login-card">
+    <div class="login-header">
+      <div class="brand-icon lg">AI</div>
+      <h1>Smart AI Attendance</h1>
+      <p class="muted">Classroom Monitoring &amp; Face Recognition Admin</p>
+    </div>
+    <form method="POST" action="{{ url_for('auth.login') }}" class="form-stack">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required autofocus placeholder="admin" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+    <div class="login-hint">Default admin: <code>admin</code> / <code>admin123</code></div>
+    <div class="login-hint">
+      New user? <a href="{{ url_for('auth.register') }}" style="color: var(--accent);">Create an account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Students & Face Registration - Smart AI Attendance{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Students &amp; Face Registration</h1>
+    <p class="muted">Register students with webcam capture or photo upload to generate facial embeddings.</p>
+  </div>
+</header>
+
+<section class="dashboard-grid">
+  <div class="card">
+    <h2>Register New Student</h2>
+    <form id="registerStudentForm" class="form-stack">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Roll Number</label>
+          <input type="text" name="roll_number" required placeholder="CS2026-001" />
+        </div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" required placeholder="Aarav Mehta" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Department</label>
+          <input type="text" name="department" value="Computer Science" />
+        </div>
+        <div class="form-group">
+          <label>Semester</label>
+          <input type="text" name="semester" value="5" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="student@university.edu" />
+      </div>
+
+      <div class="form-group">
+        <label>Face Photo (Upload, Browser Webcam, or Server Webcam)</label>
+        <div class="cam-actions" style="justify-content:flex-start;">
+          <input type="file" id="studentPhotoFile" name="image" accept="image/*" />
+          <button type="button" class="btn btn-sm btn-outline" id="btnCaptureRegCam">Browser Webcam</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btnCaptureServerCam">Server Webcam</button>
+        </div>
+        <video id="regVideo" autoplay playsinline muted class="cam-media sm" style="display:none; margin-top:10px;"></video>
+        <button type="button" class="btn btn-sm btn-primary" id="btnTakeSnapshot" style="display:none; margin-top:8px;">Capture Snapshot</button>
+        <img id="regPreviewImg" class="cam-media sm" alt="Captured face preview" style="display:none; margin-top:10px; border:1px solid var(--border);" />
+        <canvas id="regCanvas" style="display:none;"></canvas>
+        <input type="hidden" id="regImageBase64" name="image_base64" />
+      </div>
+
+      <button type="submit" class="btn btn-primary">Register Student</button>
+      <div id="registerResult" class="status-bar" style="display:none;"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Courses</h2>
+    <form id="addCourseForm" class="form-stack">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Course Code</label>
+          <input type="text" name="code" required placeholder="CS301" />
+        </div>
+        <div class="form-group">
+          <label>Course Name</label>
+          <input type="text" name="name" required placeholder="Machine Learning" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Instructor</label>
+        <input type="text" name="instructor" placeholder="Dr. Verma" />
+      </div>
+      <button type="submit" class="btn btn-outline">Add Course</button>
+    </form>
+    <hr class="divider" />
+    <ul class="course-list" id="courseList">
+      {% for c in courses %}
+        <li><strong>{{ c.code }}</strong> &mdash; {{ c.name }} <span class="muted">({{ c.instructor }})</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Registered Student Roster</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Face</th>
+          <th>Roll No</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Semester</th>
+          <th>Attended / Total</th>
+          <th>Attendance %</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            {% if s.photo_path %}
+              <img src="{{ url_for('static', filename=s.photo_path) }}" alt="{{ s.full_name }}" style="width:38px;height:38px;border-radius:6px;object-fit:cover;" />
+            {% else %}
+              <span class="muted">None</span>
+            {% endif %}
+          </td>
+          <td><code>{{ s.roll_number }}</code></td>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.department }}</td>
+          <td>{{ s.semester }}</td>
+          <td>{{ s.attended }} / {{ s.total_sessions }}</td>
+          <td>{{ s.percentage }}%</td>
+          <td>
+            <button class="btn btn-sm btn-danger btn-delete-student" data-id="{{ s.student_id }}">Delete</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted">No students registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

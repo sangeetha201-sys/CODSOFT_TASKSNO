@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Attendance Reports - Smart AI Attendance{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Attendance Reports</h1>
+    <p class="muted">Generate Daily, Weekly, and Monthly attendance summaries and export CSV reports.</p>
+  </div>
+  <a href="{{ url_for('api.reports_api', period=report.period, date=selected_date, course_id=selected_course_id, format='csv') }}"
+     class="btn btn-primary">Download CSV Report</a>
+</header>
+
+<section class="card">
+  <form method="GET" action="{{ url_for('dashboard.reports') }}" class="filter-bar">
+    <div class="form-group">
+      <label>Period</label>
+      <select name="period" class="select-input">
+        <option value="daily" {% if report.period == 'daily' %}selected{% endif %}>Daily</option>
+        <option value="weekly" {% if report.period == 'weekly' %}selected{% endif %}>Weekly</option>
+        <option value="monthly" {% if report.period == 'monthly' %}selected{% endif %}>Monthly</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Reference Date</label>
+      <input type="date" name="date" value="{{ selected_date }}" />
+    </div>
+    <div class="form-group">
+      <label>Course</label>
+      <select name="course_id" class="select-input">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary" style="align-self:flex-end;">Generate Report</button>
+  </form>
+</section>
+
+<section class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Window</span>
+    <span class="kpi-value sm">{{ report.start_date }} to {{ report.end_date }}</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Total Sessions</span>
+    <span class="kpi-value">{{ report.total_sessions }}</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Attendance Marked</span>
+    <span class="kpi-value text-success">{{ report.total_records }}</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Students Tracked</span>
+    <span class="kpi-value text-accent">{{ report.students | length }}</span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Student Attendance Breakdown</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Department</th>
+          <th>Attended</th>
+          <th>Total Sessions</th>
+          <th>Percentage</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.students %}
+        <tr>
+          <td><code>{{ row.roll_number }}</code></td>
+          <td>{{ row.full_name }}</td>
+          <td>{{ row.department }}</td>
+          <td>{{ row.attended }}</td>
+          <td>{{ row.total_sessions }}</td>
+          <td>{{ row.percentage }}%</td>
+          <td>
+            {% if row.status_flag == 'Low' %}
+              <span class="pill pill-danger">Low</span>
+            {% else %}
+              <span class="pill pill-success">OK</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">No student records found for this period.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Detailed Attendance Logs</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Roll No</th>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Confidence</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in report.records %}
+        <tr>
+          <td>{{ rec.attendance_date }}</td>
+          <td>{{ rec.marked_at[11:19] }}</td>
+          <td><code>{{ rec.roll_number }}</code></td>
+          <td>{{ rec.student_name }}</td>
+          <td>{{ rec.course_code }}</td>
+          <td>{{ (rec.confidence * 100) | round(1) }}%</td>
+          <td><span class="pill pill-success">{{ rec.status }}</span></td>
+          <td>
+            <button type="button" class="btn btn-sm btn-danger btn-remove-attendance" data-id="{{ rec.id }}">Remove</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted">No attendance records in this date range.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

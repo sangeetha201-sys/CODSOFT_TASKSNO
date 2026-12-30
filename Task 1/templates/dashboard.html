@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Smart AI Attendance{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Classroom Monitoring Dashboard</h1>
+    <p class="muted">Real-time AI face detection &amp; automatic attendance &middot; AI Model: <code>YuNet + {{ backend_name }}</code></p>
+  </div>
+  <div class="session-controls">
+    <select id="sessionCourseSelect" class="select-input">
+      {% for c in courses %}
+        <option value="{{ c.id }}" {% if active_session and active_session.course_id == c.id %}selected{% endif %}>
+          {{ c.code }} - {{ c.name }}
+        </option>
+      {% endfor %}
+    </select>
+    <button id="btnStartSession" class="btn btn-success">Start Session</button>
+    <button id="btnStopSession" class="btn btn-danger">Stop Session</button>
+  </div>
+</header>
+
+<section class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Registered Students</span>
+    <span class="kpi-value" id="kpiTotalStudents">{{ stats.total_students }}</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Present Today</span>
+    <span class="kpi-value text-success" id="kpiPresentToday">{{ stats.present_today }}</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Today's Attendance Rate</span>
+    <span class="kpi-value text-accent" id="kpiTodayRate">{{ stats.today_rate }}%</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Low Attendance (&lt;75%)</span>
+    <span class="kpi-value text-warning" id="kpiLowCount">{{ stats.low_attendance_count }}</span>
+  </div>
+</section>
+
+<section class="dashboard-grid">
+  <div class="card monitor-card">
+    <div class="card-header">
+      <h2>Live AI Face Detection Camera</h2>
+      <div class="mode-tabs">
+        <button type="button" class="btn btn-sm btn-primary" id="btnModeBrowser">Browser Webcam</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnModeServer">Server Feed</button>
+      </div>
+    </div>
+
+    <div class="video-stage">
+      <div id="browserCamWrap" style="width:100%;">
+        <div id="videoOverlayWrap" class="video-overlay-wrap" style="display:none;">
+          <video id="browserVideo" autoplay playsinline muted class="cam-media"></video>
+          <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+        </div>
+        <img id="annotatedPreview" class="cam-media" alt="Snapshot Detection Preview" style="display:none;" />
+        <div id="browserCamPrompt" class="cam-placeholder">
+          <p>Click <strong>Enable Browser Webcam</strong> for fast real-time AI recognition, or upload a classroom snapshot.</p>
+          <div class="cam-actions">
+            <button type="button" class="btn btn-primary" id="btnEnableBrowserCam">Enable Browser Webcam</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              Scan Snapshot Image
+              <input type="file" id="snapshotUpload" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+      <img id="serverVideoFeed" data-src="{{ url_for('dashboard.video_feed') }}" class="cam-media" style="display:none;" alt="Server Camera Feed" />
+    </div>
+    <div id="detectionStatusBar" class="status-bar">Ready. Enable webcam or start a session to mark attendance.</div>
+  </div>
+
+  <div class="card events-card">
+    <div class="card-header">
+      <h2>Real-Time Recognition Log</h2>
+    </div>
+    <div id="eventsList" class="events-list">
+      {% if recent_events %}
+        {% for ev in recent_events %}
+          <div class="event-row event-{{ ev.event_type }}">
+            <div class="event-badge">{{ ev.event_type | replace('_', ' ') | upper }}</div>
+            <div class="event-body">
+              <div class="event-msg">{{ ev.message }}</div>
+              <div class="event-meta">{{ ev.created_at[:19] | replace('T', ' ') }} &middot; Conf: {{ (ev.confidence * 100) | round(1) }}%</div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No recognition events recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Today's Marked Attendance</h2>
+    <span class="muted">Click Remove to undo any student's attendance record for today</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Course</th>
+          <th>Marked At</th>
+          <th>Confidence</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="todayRecordsBody">
+        {% for r in today_records %}
+        <tr>
+          <td><code>{{ r.roll_number }}</code></td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.course_code }}</td>
+          <td>{{ r.marked_at[11:19] }}</td>
+          <td>{{ (r.confidence * 100) | round(1) }}%</td>
+          <td>
+            <button type="button" class="btn btn-sm btn-danger btn-remove-attendance" data-id="{{ r.id }}">Remove</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No attendance marked today yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Student Attendance Percentage</h2>
+    <a href="{{ url_for('dashboard.students') }}" class="btn btn-sm btn-outline">Manage Students</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Attended</th>
+          <th>Total Sessions</th>
+          <th>Percentage</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summaries %}
+        <tr>
+          <td><code>{{ s.roll_number }}</code></td>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.department }}</td>
+          <td>{{ s.attended }}</td>
+          <td>{{ s.total_sessions }}</td>
+          <td>
+            <div class="pct-bar-wrap">
+              <div class="pct-bar" style="width: {{ [s.percentage, 100] | min }}%;"></div>
+              <span>{{ s.percentage }}%</span>
+            </div>
+          </td>
+          <td>
+            {% if s.is_low_attendance %}
+              <span class="pill pill-danger">Low (&lt;75%)</span>
+            {% else %}
+              <span class="pill pill-success">Good</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">No students registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
